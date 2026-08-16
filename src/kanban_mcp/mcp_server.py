@@ -79,9 +79,8 @@ class KanbanMcpServer:
         return {
             "total_cards": stats.get("total", 0),
             "by_lane": {
-                name: count
-                for name, count in stats.items()
-                if name != "total"
+                lane: stats.get(lane, 0)
+                for lane in (LaneStatus.TODO, LaneStatus.DOING, LaneStatus.BLOCKED, LaneStatus.DONE)
             },
         }
 

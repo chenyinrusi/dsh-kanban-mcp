@@ -48,6 +48,15 @@ def test_move_to_done(kanban):
     assert card.completed_at != ""
     assert "Completed" in card.outcome
 
+    # the source lane must be empty after the move — the card must not
+    # exist in both lanes (regression: _move_card used a different path
+    # layout than _write_card, so the source file was never removed)
+    board = kanban.get_board()
+    assert board.lanes[LaneStatus.DOING].count() == 0
+    assert any(c.work_item == "task-x" for c in board.lanes[LaneStatus.DONE].cards)
+    # a moved card is one card, not two
+    assert board.stats()["total"] == 1
+
 
 def test_move_to_blocked(kanban):
     kanban.create_doing_card("coder", "blocked-task", "Something is blocking")
@@ -56,6 +65,12 @@ def test_move_to_blocked(kanban):
     assert card is not None
     assert card.status == LaneStatus.BLOCKED
     assert "API key" in card.outcome
+
+    # source lane empty after the move (same regression as move_to_done)
+    board = kanban.get_board()
+    assert board.lanes[LaneStatus.DOING].count() == 0
+    assert any(c.work_item == "blocked-task" for c in board.lanes[LaneStatus.BLOCKED].cards)
+    assert board.stats()["total"] == 1
 
 
 def test_update_card(kanban):

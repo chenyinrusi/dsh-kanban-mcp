@@ -235,10 +235,17 @@ class KanbanManager:
         risks: str = "None",
         next_step: str = "",
     ) -> None:
-        """Write a card to the filesystem."""
+        """Write a card to the filesystem.
+
+        Layout matches the documented ``YYYY/YYYY-MM/YYYY-MM-DD/<status>/``
+        hierarchy (see module docstring) so ``_move_card`` can find and remove
+        the source file after moving.
+        """
         date_parts = card.date_str.split("-")
         if len(date_parts) == 3:
-            year, month, day = date_parts
+            year = date_parts[0]
+            month = f"{date_parts[0]}-{date_parts[1]}"
+            day = card.date_str
         else:
             now = datetime.now(timezone.utc)
             year = now.strftime("%Y")

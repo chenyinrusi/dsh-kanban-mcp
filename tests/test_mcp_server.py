@@ -32,6 +32,9 @@ def test_kanban_status_tool(tmp_path):
     assert res["total_cards"] == 5
     assert res["by_lane"]["doing"] == 2
     assert res["by_lane"]["blocked"] == 1
+    # by_lane must contain exactly the four lanes — metadata keys such as
+    # "name" / "last_updated" from stats() must not leak in (regression)
+    assert set(res["by_lane"]) == set(LaneStatus.ALL)
 
 
 def test_kanban_doing_and_blocked_tools(tmp_path):
