@@ -73,6 +73,22 @@ def test_move_to_blocked(kanban):
     assert board.stats()["total"] == 1
 
 
+@pytest.mark.parametrize(
+    "work_item",
+    ["build-api", "Build API", "build api", "build/api:v2", "BuildAPI"],
+)
+def test_move_removes_source_for_any_slug(kanban, work_item):
+    """A move must remove the source card for every slug, not just ones with
+    no spaces or special characters (regression: _move_card used a different
+    slug normalization than _write_card / KanbanCard.filename)."""
+    kanban.create_doing_card("coder", work_item, "Task")
+    kanban.move_to_done("coder", work_item, "Done")
+
+    board = kanban.get_board()
+    assert board.lanes[LaneStatus.DOING].count() == 0
+    assert board.stats()["total"] == 1
+
+
 def test_update_card(kanban):
     card = kanban.create_doing_card("coder", "update-me", "Update this")
     updated = kanban.update_card(card, outcome="Step 1 completed")

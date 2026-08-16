@@ -24,6 +24,23 @@ class LaneStatus:
 
 # ── card model ───────────────────────────────────────────────
 
+def slugify_work_item(work_item: str) -> str:
+    """Normalize a work_item to the canonical filename slug.
+
+    ``KanbanCard.filename``, ``_write_card``'s dedup glob, and
+    ``_move_card``'s source-file glob must all use this exact slug; if they
+    diverge, a move cannot find the file it wrote and leaves the source card
+    behind (duplicate).
+    """
+    slug = work_item.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+    for ch in '\\/*?:"<>|':
+        slug = slug.replace(ch, "-")
+    slug = slug.replace("  ", " ").replace("--", "-")
+    slug = "".join(c for c in slug if c.isprintable())
+    slug = slug.strip().lower()[:60]
+    return slug or "untitled-task"
+
+
 @dataclass
 class KanbanCard:
     """A single kanban card.
@@ -97,13 +114,7 @@ class KanbanCard:
             ts = dt.strftime("%Y%m%d-%H%M%S")
         except (ValueError, TypeError):
             ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-        # sanitize the work_item slug for filesystem safety
-        slug = self.work_item
-        slug = slug.replace("\n", " ").replace("\r", " ").replace("\t", " ")
-        for ch in '\\/*?:"<>|':
-            slug = slug.replace(ch, "-")
-        slug = slug.replace("  ", " ").replace("--", "-").strip().lower()[:60]
-        return f"{ts}__{self.agent}__{slug}__{self.status}.md"
+        return f"{ts}__{self.agent}__{slugify_work_item(self.work_item)}__{self.status}.md"
 
 
 # ── lane / board ─────────────────────────────────────────────

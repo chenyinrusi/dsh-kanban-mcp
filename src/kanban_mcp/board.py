@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Optional
 
 from ._atomic import atomic_write_text
-from .models import KanbanCard, KanbanBoard, KanbanLane, LaneStatus
+from .models import KanbanCard, KanbanBoard, KanbanLane, LaneStatus, slugify_work_item
 
 logger = logging.getLogger(__name__)
 
@@ -257,14 +257,7 @@ class KanbanManager:
 
         # remove old files for the same work_item (avoid duplicates)
         safe_agent = card.agent.replace("\n", " ").replace("\r", " ")
-        safe_work = card.work_item
-        safe_work = safe_work.replace("\n", " ").replace("\r", " ").replace("\t", " ")
-        for ch in '\\/*?:"<>|':
-            safe_work = safe_work.replace(ch, "-")
-        safe_work = safe_work.replace("  ", " ").replace("--", "-").strip().lower()[:60]
-        safe_work = "".join(c for c in safe_work if c.isprintable())
-        if not safe_work.strip():
-            safe_work = "untitled-task"
+        safe_work = slugify_work_item(card.work_item)
         for old_file in lane_dir.glob(f"*__{safe_agent}__{safe_work}__{card.status}.md"):
             old_file.unlink()
 
@@ -329,7 +322,7 @@ class KanbanManager:
         date_parts = card.date_str.split("-")
         old_dir = self.base_path / date_parts[0] / f"{date_parts[0]}-{date_parts[1]}" / card.date_str / old_status
 
-        slug = card.work_item.replace(" ", "-")[:50]
+        slug = slugify_work_item(card.work_item)
         for old_file in old_dir.glob(f"*__{card.agent}__{slug}__{old_status}.md"):
             try:
                 old_file.unlink()
